@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ascenso y Caída: Línea Temporal Interactiva</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+            color: #ffffff;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d, #6bcf7f, #4d96ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            font-size: 1.2em;
+            color: #a0a0b0;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #4d96ff, #6bcf7f);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(77, 150, 255, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 600px;
+            position: relative;
+        }
+        
+        canvas {
+            border-radius: 10px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .legend-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .legend-item.inactive {
+            opacity: 0.3;
+        }
+        
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            border-radius: 2px;
+        }
+        
+        /* Modal para añadir personaje */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #2d2d44;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .modal-title {
+            font-size: 1.8em;
+            color: #4d96ff;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            color: #a0a0b0;
+            font-size: 2em;
+            cursor: pointer;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #a0a0b0;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        input[type="text"],
+        input[type="date"],
+        input[type="number"],
+        input[type="color"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            font-size: 1em;
+            font-family: inherit;
+        }
+        
+        input[type="color"] {
+            height: 50px;
+            cursor: pointer;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #4d96ff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        
+        .events-input {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        
+        .event-input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 100px;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .help-text {
+            font-size: 0.85em;
+            color: #a0a0b0;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .person-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .person-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .person-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-5px);
+        }
+        
+        .person-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .person-card-name {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .person-card-events {
+            font-size: 0.9em;
+            color: #a0a0b0;
+        }
+        
+        .delete-person-btn {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+        
+        .delete-person-btn:hover {
+            background: rgba(255, 107, 107, 0.4);
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+            
+            #chart {
+                height: 400px;
+            }
+            
+            .modal-content {
+                padding: 20px;
+            }
+            
+            .event-input-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ASCENSO Y CAÍDA</h1>
+        <p class="subtitle">Del visionario que cambiará el mundo al fraude que engañó a todos</p>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="openModal()">➕ Añadir Personaje</button>
+            <button class="btn btn-secondary" onclick="exportData()">💾 Exportar Datos</button>
+            <button class="btn btn-secondary" onclick="resetData()">🔄 Restaurar Ejemplos</button>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="chart"></canvas>
+            <div class="legend" id="legend"></div>
+        </div>
+        
+        <div class="person-list" id="personList"></div>
+    </div>
+    
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Añadir Nuevo Personaje</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <form id="personForm" onsubmit="addPerson(event)">
+                <div class="form-group">
+                    <label>Nombre del Personaje *</label>
+                    <input type="text" id="personName" required placeholder="Ej: Elizabeth Holmes">
+                </div>
+                
+                <div class="form-group">
+                    <label>Color de la Línea *</label>
+                    <input type="color" id="personColor" value="#ff6b6b" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Eventos (Fecha y Popularidad 0-100) *</label>
+                    <p class="help-text">Añade al menos 2 eventos. La popularidad representa su momento: 0=desconocido, 100=máximo apogeo</p>
+                    <div class="events-input">
+                        <div class="event-input-group">
+                            <input type="date" placeholder="Fecha" required>
+                            <input type="number" min="0" max="100" placeholder="Popularidad (0-100)" required>
+                            <input type="text" placeholder="Etiqueta" maxlength="20">
+                        </div>
+                        <div class="event-input-group">
+                            <input type="date" placeholder="Fecha" required>
+                            <input type="number" min="0" max="100" placeholder="Popularidad (0-100)" required>
+                            <input type="text" placeholder="Etiqueta" maxlength="20">
+                        </div>
+                        <div class="event-input-group">
+                            <input type="date" placeholder="Fecha">
+                            <input type="number" min="0" max="100" placeholder="Popularidad (0-100)">
+                            <input type="text" placeholder="Etiqueta" maxlength="20">
+                        </div>
+                        <div class="event-input-group">
+                            <input type="date" placeholder="Fecha">
+                            <input type="number" min="0" max="100" placeholder="Popularidad (0-100)">
+                            <input type="text" placeholder="Etiqueta" maxlength="20">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Añadir Personaje</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Datos iniciales de ejemplo
+        let peopleData = [
+            {
+                name: "Elizabeth Holmes",
+                color: "#ff6b6b",
+                events: [
+                    { date: "2014-11-01", value: 85, label: "Ascenso" },
+                    { date: "2015-10-01", value: 100, label: "Apogeo" },
+                    { date: "2018-03-01", value: 30, label: "Caída" },
+                    { date: "2022-11-01", value: 5, label: "Prisión" }
+                ]
+            },
+            {
+                name: "Adam Neumann",
+                color: "#ffd93d",
+                events: [
+                    { date: "2017-08-01", value: 80, label: "Ascenso" },
+                    { date: "2019-08-01", value: 100, label: "Apogeo IPO" },
+                    { date: "2019-09-01", value: 20, label: "Caída" },
+                    { date: "2021-02-01", value: 40, label: "Acuerdo" }
+                ]
+            },
+            {
+                name: "Jair Bolsonaro",
+                color: "#6bcf7f",
+                events: [
+                    { date: "2018-10-01", value: 75, label: "Elección" },
+                    { date: "2019-01-01", value: 95, label: "Asume" },
+                    { date: "2022-10-01", value: 35, label: "Derrota" },
+                    { date: "2023-06-01", value: 10, label: "Inhabilitado" }
+                ]
+            },
+            {
+                name: "Kanye West",
+                color: "#4d96ff",
+                events: [
+                    { date: "2010-01-01", value: 70, label: "Éxito musical" },
+                    { date: "2020-04-01", value: 100, label: "Billonario" },
+                    { date: "2022-10-01", value: 25, label: "Cancelado" },
+                    { date: "2022-11-01", value: 15, label: "Pierde todo" }
+                ]
+            }
+        ];
+        
+        let activePersons = new Set(peopleData.map(p => p.name));
+        
+        // Cargar datos guardados si existen
+        const savedData = localStorage.getItem('ascenso-caida-data');
+        if (savedData) {
+            try {
+                peopleData = JSON.parse(savedData);
+                activePersons = new Set(peopleData.map(p => p.name));
+            } catch (e) {
+                console.error('Error loading saved data:', e);
+            }
+        }
+        
+        const canvas = document.getElementById('chart');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth - 80;
+            canvas.height = 600;
+            drawChart();
+        }
+        
+        function drawChart() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const padding = 60;
+            const chartWidth = canvas.width - padding * 2;
+            const chartHeight = canvas.height - padding * 2;
+            
+            // Encontrar rango de fechas
+            let minDate = Infinity;
+            let maxDate = -Infinity;
+            
+            peopleData.forEach(person => {
+                if (!activePersons.has(person.name)) return;
+                person.events.forEach(event => {
+                    const timestamp = new Date(event.date).getTime();
+                    minDate = Math.min(minDate, timestamp);
+                    maxDate = Math.max(maxDate, timestamp);
+                });
+            });
+            
+            // Dibujar ejes
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+            
+            // Etiquetas eje Y (Popularidad)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.font = '12px Georgia';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 10; i++) {
+                const y = canvas.height - padding - (chartHeight / 10) * i;
+                ctx.fillText((i * 10).toString(), padding - 10, y + 4);
+                
+                // Líneas de cuadrícula
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+            }
+            
+            // Etiquetas eje X (Años)
+            ctx.textAlign = 'center';
+            const dateRange = maxDate - minDate;
+            const yearSpan = dateRange / (1000 * 60 * 60 * 24 * 365);
+            const numLabels = Math.min(10, Math.ceil(yearSpan) + 1);
+            
+            for (let i = 0; i < numLabels; i++) {
+                const timestamp = minDate + (dateRange / (numLabels - 1)) * i;
+                const date = new Date(timestamp);
+                const x = padding + (chartWidth / (numLabels - 1)) * i;
+                ctx.fillText(date.getFullYear().toString(), x, canvas.height - padding + 20);
+            }
+            
+            // Dibujar líneas de cada persona
+            peopleData.forEach(person => {
+                if (!activePersons.has(person.name)) return;
+                
+                const sortedEvents = [...person.events].sort((a, b) => 
+                    new Date(a.date) - new Date(b.date)
+                );
+                
+                ctx.strokeStyle = person.color;
+                ctx.fillStyle = person.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                
+                sortedEvents.forEach((event, index) => {
+                    const timestamp = new Date(event.date).getTime();
+                    const x = padding + ((timestamp - minDate) / (maxDate - minDate)) * chartWidth;
+                    const y = canvas.height - padding - (event.value / 100) * chartHeight;
+                    
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                
+                ctx.stroke();
+                
+                // Dibujar puntos y etiquetas
+                sortedEvents.forEach(event => {
+                    const timestamp = new Date(event.date).getTime();
+                    const x = padding + ((timestamp - minDate) / (maxDate - minDate)) * chartWidth;
+                    const y = canvas.height - padding - (event.value / 100) * chartHeight;
+                    
+                    ctx.fillStyle = person.color;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Etiqueta del evento
+                    if (event.label) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                        ctx.font = 'bold 11px Georgia';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(event.label, x, y - 12);
+                    }
+                });
+            });
+            
+            // Título del eje Y
+            ctx.save();
+            ctx.translate(20, canvas.height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.font = '14px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('Popularidad / Valoración', 0, 0);
+            ctx.restore();
+        }
+        
+        function updateLegend() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = '';
+            
+            peopleData.forEach(person => {
+                const item = document.createElement('div');
+                item.className = 'legend-item' + (activePersons.has(person.name) ? '' : ' inactive');
+                item.onclick = () => togglePerson(person.name);
+                
+                const line = document.createElement('div');
+                line.className = 'legend-line';
+                line.style.background = person.color;
+                
+                const name = document.createElement('span');
+                name.textContent = person.name;
+                
+                item.appendChild(line);
+                item.appendChild(name);
+                legend.appendChild(item);
+            });
+        }
+        
+        function togglePerson(name) {
+            if (activePersons.has(name)) {
+                activePersons.delete(name);
+            } else {
+                activePersons.add(name);
+            }
+            updateLegend();
+            drawChart();
+        }
+        
+        function updatePersonList() {
+            const list = document.getElementById('personList');
+            list.innerHTML = '';
+            
+            peopleData.forEach((person, index) => {
+                const card = document.createElement('div');
+                card.className = 'person-card';
+                card.style.borderColor = person.color;
+                
+                card.innerHTML = `
+                    <div class="person-card-header">
+                        <div class="person-card-name" style="color: ${person.color}">${person.name}</div>
+                        <button class="delete-person-btn" onclick="deletePerson(${index})">Eliminar</button>
+                    </div>
+                    <div class="person-card-events">${person.events.length} eventos registrados</div>
+                `;
+                
+                list.appendChild(card);
+            });
+        }
+        
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+            document.getElementById('personForm').reset();
+            document.getElementById('personColor').value = getRandomColor();
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+        
+        function getRandomColor() {
+            const colors = ['#ff6b6b', '#ffd93d', '#6bcf7f', '#4d96ff', '#ff9ff3', '#54a0ff', '#48dbfb', '#ff6348'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        function addPerson(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('personName').value;
+            const color = document.getElementById('personColor').value;
+            
+            const eventInputs = document.querySelectorAll('.event-input-group');
+            const events = [];
+            
+            eventInputs.forEach(group => {
+                const inputs = group.querySelectorAll('input');
+                const date = inputs[0].value;
+                const value = inputs[1].value;
+                const label = inputs[2].value;
+                
+                if (date && value) {
+                    events.push({
+                        date: date,
+                        value: parseInt(value),
+                        label: label || ''
+                    });
+                }
+            });
+            
+            if (events.length < 2) {
+                alert('Debes añadir al menos 2 eventos');
+                return;
+            }
+            
+            const newPerson = { name, color, events };
+            peopleData.push(newPerson);
+            activePersons.add(name);
+            
+            saveData();
+            closeModal();
+            drawChart();
+            updateLegend();
+            updatePersonList();
+        }
+        
+        function deletePerson(index) {
+            if (confirm('¿Estás seguro de eliminar este personaje?')) {
+                const personName = peopleData[index].name;
+                activePersons.delete(personName);
+                peopleData.splice(index, 1);
+                saveData();
+                drawChart();
+                updateLegend();
+                updatePersonList();
+            }
+        }
+        
+        function saveData() {
+            localStorage.setItem('ascenso-caida-data', JSON.stringify(peopleData));
+        }
+        
+        function exportData() {
+            const dataStr = JSON.stringify(peopleData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'ascenso-caida-data.json';
+            link.click();
+        }
+        
+        function resetData() {
+            if (confirm('¿Restaurar los ejemplos iniciales? Esto eliminará tus datos actuales.')) {
+                localStorage.removeItem('ascenso-caida-data');
+                location.reload();
+            }
+        }
+        
+        // Event listeners
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'modal') {
+                closeModal();
+            }
+        });
+        
+        // Inicializar
+        resizeCanvas();
+        updateLegend();
+        updatePersonList();
+    </script>
+</body>
+</html>
